@@ -2,24 +2,54 @@
 
 A small macOS app that tunes and remaps a Logitech MX Master 4 over Bluetooth, so you can quit Logi Options+.
 
-![MX Tune](docs/screenshots/01-buttons.png)
+![MX Tune in Droppy's notch: the mouse, speed presets and haptic strength](Droplet/Assets/Screenshot-2.png)
 
 MX Tune talks to the mouse directly with Logitech's HID++ 2.0 protocol. It sets pointer speed, the scroll wheel and haptics, and it remaps the buttons, including per-app overrides. It also plays haptic ticks as you move between slices of [Droppy](https://getdroppy.app)'s Action Ring. It needs no Logitech software, makes no network connections and keeps its settings in one JSON file.
 
 It runs two ways: as a standalone menu bar app, or as a droplet inside Droppy. Pick one. See [Install](#install).
 
+## Why I made this
+
+I bought a new mouse, an MX Master 4 SE. I wanted to remap one button and adjust the sensitivity.
+
+Instead I downloaded a 2 GB Mac app. It installed plugins along with it, and I ended up keeping three Logitech apps, about 5 GB altogether, running in the background... just for one button remap.
+
+So I wiped it and made a simple Swift app to handle the button and the sensitivity. It's 3.4 MB on disk and uses about 38 MB of memory while it runs.
+
+Then I thought: well, this looks like a nice plugin, maybe I can make it look better. And then: why should it be a separate app at all? I already use Droppy to replace a bunch of apps with one. So I made it a droplet too.
+
+I ended up with a super light MX Master fine-tuning app that replaces Logi Options+, which does way more than I need. Maybe you'll like it too ;)
+
+## What it looks like
+
 <table>
   <tr>
-    <th>Pointer, wheel and haptics</th>
-    <th>Shelf widget in Droppy</th>
-    <th>Menu bar app</th>
+    <td width="50%"><img src="Droplet/Assets/Screenshot-1.png" alt="The MX Tune widget on Droppy's island on an external display"></td>
+    <td width="50%"><img src="docs/screenshots/03-shelf.png" alt="The MX Tune widget in the notch of a MacBook"></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/02-tuning.png" alt="MX Tune's pointer speed, scroll wheel and haptics settings"></td>
-    <td><img src="docs/screenshots/03-shelf.png" alt="MX Tune's widget on Droppy's shelf: the mouse, speed presets and the haptics switch"></td>
-    <td><img src="docs/screenshots/04-menubar.png" alt="MX Tune's menu bar panel"></td>
+    <td>On an external display, as Droppy's island.</td>
+    <td>On a MacBook, under the notch.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/01-buttons.png" alt="Every button on the mouse drawing, each with its own action"></td>
+    <td><img src="docs/screenshots/02-tuning.png" alt="Speed presets, the scroll wheel and haptics in settings"></td>
+  </tr>
+  <tr>
+    <td>Every button, drawn on the real mouse shape. Click one to remap it.</td>
+    <td>Speed presets, SmartShift and haptic strength in Droppy's settings.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/04-menubar.png" alt="MX Tune's standalone menu bar panel"></td>
+    <td><img src="Droplet/Assets/Screenshot-3.png" alt="Tapping a button on the shelf opens Droppy's menu of actions"></td>
+  </tr>
+  <tr>
+    <td>No Droppy? The same controls live in the menu bar.</td>
+    <td>Remap on the spot: tap a button, pick an action.</td>
   </tr>
 </table>
+
+![MX Tune's settings in Droppy: speed, scroll wheel and haptics](Droplet/Assets/Screenshot-4.png)
 
 ## Features
 
