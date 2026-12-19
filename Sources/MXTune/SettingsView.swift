@@ -58,7 +58,8 @@ struct SettingsView: View {
                     Circle()
                         .fill(mouse.deviceName == nil ? Color.orange : Color.green)
                         .frame(width: 7, height: 7)
-                    Text(mouse.deviceName == nil ? "Looking for your mouse…" : "Connected")
+                    Text(mouse.deviceName != nil ? "Connected"
+                         : mouse.heldElsewhere.map { "In use by \($0)" } ?? "Looking for your mouse…")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                 }

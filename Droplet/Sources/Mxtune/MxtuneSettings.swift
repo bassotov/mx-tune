@@ -33,10 +33,17 @@ private struct MxtuneSettings: View {
         DropletSettingsPane {
             if mouse.deviceName == nil {
                 DropletSettingsCard {
-                    DropletControlRow(
-                        title: mouse.canReadMouse ? "Looking for your mouse…" : "Droppy needs Input Monitoring",
-                        infoTip: "Turn the mouse on or move it to wake it. MX Tune talks to it over Bluetooth."
-                    ) { EmptyView() }
+                    if let holder = mouse.heldElsewhere {
+                        DropletControlRow(
+                            title: "In use by \(holder)",
+                            infoTip: "Only one copy of MX Tune can talk to the mouse. Quit the other one and this one takes over within a few seconds."
+                        ) { EmptyView() }
+                    } else {
+                        DropletControlRow(
+                            title: mouse.canReadMouse ? "Looking for your mouse…" : "Droppy needs Input Monitoring",
+                            infoTip: "Turn the mouse on or move it to wake it. MX Tune talks to it over Bluetooth."
+                        ) { EmptyView() }
+                    }
                 }
             } else {
                 buttons

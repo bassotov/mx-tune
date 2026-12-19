@@ -21,6 +21,10 @@ final class MouseManager: ObservableObject {
     @Published private(set) var trusted = AXIsProcessTrusted()
     /// Input Monitoring: needed to open the mouse at all.
     @Published private(set) var canReadMouse = MouseManager.inputMonitoringGranted()
+    /// Who has the mouse when another copy of MX Tune holds it (the menu bar app or the droplet),
+    /// else nil. Only one copy may talk to the mouse: two would read each other's replies and undo
+    /// each other's remaps.
+    @Published private(set) var heldElsewhere: String?
     @Published var config: Config {
         didSet {
             guard config != oldValue else { return }
@@ -35,6 +39,8 @@ final class MouseManager: ObservableObject {
     private var trustTimer: Timer?
     private var workspaceObserver: NSObjectProtocol?
     private var hidRunning = false
+    /// The open, exclusively locked ownership file while this copy owns the mouse.
+    private var ownerFD: Int32 = -1
 
     // HID-thread state
     private var hidConfig: Config
@@ -121,6 +127,7 @@ final class MouseManager: ObservableObject {
             }
             manager = nil
             managerOpen = false
+            releaseOwnership()
             hidRunning = false
             CFRunLoopStop(rl)
             done.signal()
@@ -134,6 +141,7 @@ final class MouseManager: ObservableObject {
         RingHaptics.shared.stop()
         deviceName = nil
         battery = nil
+        heldElsewhere = nil
     }
 
     /// Picks up hand edits to config.json (e.g. per-app overrides).
@@ -159,6 +167,43 @@ final class MouseManager: ObservableObject {
             }
             if self.trusted && self.canReadMouse { t.invalidate() }
         }
+    }
+
+    // MARK: One owner
+
+    private static var ownerURL: URL {
+        Config.fileURL.deletingLastPathComponent().appendingPathComponent("mouse.lock")
+    }
+
+    /// What this process is called in the other copy's message.
+    private static var ownerName: String {
+        Bundle.main.bundleIdentifier == "dev.pasha.mxtune" ? "the MX Tune menu bar app" : "the MX Tune droplet in Droppy"
+    }
+
+    /// Takes the ownership lock without waiting. The kernel drops it when this process exits,
+    /// crashes included, so a stale lock can't block the next copy.
+    private func acquireOwnership() -> Bool {
+        if ownerFD >= 0 { return true }
+        try? FileManager.default.createDirectory(at: Self.ownerURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let fd = open(Self.ownerURL.path, O_CREAT | O_RDWR, 0o644)
+        guard fd >= 0 else { return true } // can't lock at all: don't lock anyone out
+        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { close(fd); return false }
+        ftruncate(fd, 0)
+        let name = Array(Self.ownerName.utf8)
+        _ = name.withUnsafeBufferPointer { pwrite(fd, $0.baseAddress, $0.count, 0) }
+        ownerFD = fd
+        return true
+    }
+
+    private func releaseOwnership() {
+        guard ownerFD >= 0 else { return }
+        flock(ownerFD, LOCK_UN)
+        close(ownerFD)
+        ownerFD = -1
+    }
+
+    private static func currentHolder() -> String {
+        (try? String(contentsOf: ownerURL, encoding: .utf8)).flatMap { $0.isEmpty ? nil : $0 } ?? "another copy of MX Tune"
     }
 
     // MARK: Thread hops
@@ -208,7 +253,14 @@ final class MouseManager: ObservableObject {
     private var managerOpen = false
 
     private func hidOpenManager() {
-        guard let m = manager, !managerOpen else { return }
+        guard let m = manager, !managerOpen, hidRunning else { return }
+        guard acquireOwnership() else {
+            let holder = Self.currentHolder()
+            main { if self.heldElsewhere != holder { self.heldElsewhere = holder } }
+            hid(after: 2) { self.hidOpenManager() } // takes over once the other copy quits
+            return
+        }
+        main { if self.heldElsewhere != nil { self.heldElsewhere = nil } }
         let status = IOHIDManagerOpen(m, IOOptionBits(kIOHIDOptionsTypeNone))
         guard status == kIOReturnSuccess else {
             log.error("IOHIDManagerOpen failed: \(status)")

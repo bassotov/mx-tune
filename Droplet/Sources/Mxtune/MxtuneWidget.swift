@@ -243,13 +243,22 @@ struct MxtuneWidget: View {
         .accessibilityValue(Text(verbatim: String(dropletLocalized: on ? "On" : "Off")))
     }
 
+    @ViewBuilder
     private var notConnected: some View {
-        ShelfWidgetEmptyState(
-            mouse.canReadMouse ? "Looking for your mouse" : "Droppy needs Input Monitoring",
-            systemImage: "computermouse",
-            message: mouse.canReadMouse ? "Turn it on or move it to wake it." : "Allow it in MX Tune's settings.",
-            action: .init("Open settings", systemImage: "gearshape") { droplet.openSettings() }
-        )
+        if let holder = mouse.heldElsewhere {
+            ShelfWidgetEmptyState(
+                "The MX Tune app has your mouse",
+                systemImage: "computermouse",
+                message: "Quit \(holder) from its menu bar icon to use it here."
+            )
+        } else {
+            ShelfWidgetEmptyState(
+                mouse.canReadMouse ? "Looking for your mouse" : "Droppy needs Input Monitoring",
+                systemImage: "computermouse",
+                message: mouse.canReadMouse ? "Turn it on or move it to wake it." : "Allow it in MX Tune's settings.",
+                action: .init("Open settings", systemImage: "gearshape") { droplet.openSettings() }
+            )
+        }
     }
 
     // MARK: In a row
