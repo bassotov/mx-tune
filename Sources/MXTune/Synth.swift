@@ -14,11 +14,11 @@ enum Synth {
         case .shortcut(let s):
             key(s.keyCode, flags: CGEventFlags(rawValue: s.modifiers), down: down)
         case .missionControl:
-            if down { dock("com.apple.expose.awake") }
+            if down { openMissionControl() }
         case .appExpose:
-            if down { dock("com.apple.expose.front.awake") }
+            systemShortcut(SystemShortcut.appWindows, down: down)
         case .showDesktop:
-            if down { dock("com.apple.showdesktop.awake") }
+            systemShortcut(SystemShortcut.showDesktop, down: down)
         case .spaceLeft:
             key(123, flags: [.maskControl, .maskSecondaryFn, .maskNumericPad], down: down)
         case .spaceRight:
@@ -42,14 +42,48 @@ enum Synth {
         e.post(tap: .cghidEventTap)
     }
 
-    private typealias DockFn = @convention(c) (CFString, Int32) -> Void
-    private static let coreDock: DockFn? = {
-        let h = dlopen("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices", RTLD_LAZY)
-        guard let sym = dlsym(h, "CoreDockSendNotification") else { return nil }
-        return unsafeBitCast(sym, to: DockFn.self)
-    }()
+    // MARK: Mission Control, App Exposé and Show Desktop, through public routes only
 
-    private static func dock(_ name: String) {
-        coreDock?(name as CFString, 0)
+    private static func openMissionControl() {
+        let url = URL(fileURLWithPath: "/System/Applications/Mission Control.app")
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    /// One of macOS's own keyboard shortcuts (System Settings → Keyboard → Keyboard Shortcuts →
+    /// Mission Control), read from where macOS keeps them so a customised one still works.
+    struct SystemShortcut {
+        /// The id macOS files it under in `com.apple.symbolichotkeys`.
+        let id: String
+        /// What macOS uses when the user never changed it.
+        let fallbackKey: UInt16
+        let fallbackFlags: UInt64
+
+        /// "Application windows": ⌃↓.
+        static let appWindows = SystemShortcut(id: "33", fallbackKey: 125, fallbackFlags: 0x84_0000 | 0x20_0000)
+        /// "Show Desktop": F11.
+        static let showDesktop = SystemShortcut(id: "36", fallbackKey: 103, fallbackFlags: 0x80_0000)
+
+        /// The key and modifiers to press, or nil when the user switched the shortcut off.
+        var resolved: (key: UInt16, flags: CGEventFlags)? {
+            let all = CFPreferencesCopyAppValue("AppleSymbolicHotKeys" as CFString, "com.apple.symbolichotkeys" as CFString)
+            guard let entry = (all as? [String: Any])?[id] as? [String: Any] else {
+                return (fallbackKey, CGEventFlags(rawValue: fallbackFlags))
+            }
+            if let enabled = entry["enabled"] as? Bool, !enabled { return nil }
+            guard let value = entry["value"] as? [String: Any],
+                  let parameters = value["parameters"] as? [Int], parameters.count == 3 else {
+                return (fallbackKey, CGEventFlags(rawValue: fallbackFlags))
+            }
+            // [character, virtual key code, modifier flags]; the flags share CGEventFlags' bits.
+            return (UInt16(parameters[1]), CGEventFlags(rawValue: UInt64(parameters[2])))
+        }
+    }
+
+    private static func systemShortcut(_ shortcut: SystemShortcut, down: Bool) {
+        guard let (code, flags) = shortcut.resolved else {
+            if down { log.info("system shortcut \(shortcut.id, privacy: .public) is switched off in System Settings") }
+            return
+        }
+        key(code, flags: flags, down: down)
     }
 }

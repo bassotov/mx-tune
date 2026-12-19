@@ -2,7 +2,7 @@
 
 ## [1.0.0] - 2026-12-19
 
-- Added the MX Tune shelf widget: pointer speed in DPI, battery level, and a button that turns SmartShift on or off. It has a compact layout for when it shares a row with another widget.
-- Added a settings page for Logitech MX mice over Bluetooth: remap the middle, back, forward, gesture, wheel mode and haptic thumb panel buttons, and set pointer speed, SmartShift, ratchet force and haptic strength.
+- Added the MX Tune shelf widget: a drawing of the mouse where tapping a button opens a menu to remap it, Slow, Normal and Fast speed presets, haptic strength from off to strong, and the battery level. It has a compact layout for when it shares a row with another widget.
+- Added a settings page: remap the middle, back, forward, gesture, wheel mode and haptic thumb panel buttons, set the three speed presets, SmartShift, free-spin threshold, ratchet force and haptic strength.
 - Added haptic ticks as the pointer moves between slices of Droppy's Action Ring.
 - Settings are applied again when the mouse wakes or reconnects.

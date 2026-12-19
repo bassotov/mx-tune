@@ -17,8 +17,10 @@ final class RingHaptics {
     /// A press shorter than this is a tap: the ring stays open until a click.
     private let tapThreshold = 0.35
 
-    private var tap: CFMachPort?
-    private var tapSource: CFRunLoopSource?
+    /// Pointer monitors, installed only while the ring is open. The global one sees events bound
+    /// for other apps; the local one sees those bound for this process, which is Droppy's own
+    /// ring panel when MX Tune runs as a droplet.
+    private var monitors: [Any] = []
     private var active = false
     private var openedAt = Date()
     private var dx = 0.0, dy = 0.0
@@ -40,13 +42,9 @@ final class RingHaptics {
         if Date().timeIntervalSince(openedAt) > tapThreshold { end() }
     }
 
-    /// Removes the event tap entirely (host teardown).
+    /// Stops listening entirely (host teardown).
     func stop() {
         end()
-        if let tapSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), tapSource, .commonModes) }
-        if let tap { CFMachPortInvalidate(tap) }
-        tap = nil
-        tapSource = nil
     }
 
     // MARK: Session
@@ -57,8 +55,7 @@ final class RingHaptics {
         dx = 0; dy = 0; slice = nil
         openedAt = Date()
         active = true
-        installTapIfNeeded()
-        if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+        installMonitors()
         let t = DispatchWorkItem { [weak self] in self?.end() }
         timeout = t
         DispatchQueue.main.asyncAfter(deadline: .now() + 10, execute: t)
@@ -67,7 +64,7 @@ final class RingHaptics {
     private func end() {
         active = false
         timeout?.cancel()
-        if let tap { CGEvent.tapEnable(tap: tap, enable: false) }
+        removeMonitors()
     }
 
     private func moved(_ ddx: Double, _ ddy: Double) {
@@ -99,40 +96,41 @@ final class RingHaptics {
         return key == 0xFF00 + n
     }
 
-    // MARK: Event tap (listen-only, enabled only while the ring is open)
+    // MARK: Pointer monitors (listen-only, only while the ring is open)
 
-    private func installTapIfNeeded() {
-        guard tap == nil else { return }
-        let types: [CGEventType] = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged,
-                                    .leftMouseDown, .rightMouseDown]
-        let mask = types.reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
-        let me = Unmanaged.passUnretained(self).toOpaque()
-        guard let port = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .tailAppendEventTap,
-                                           options: .listenOnly, eventsOfInterest: mask,
-                                           callback: { _, type, event, ctx in
-            let rh = Unmanaged<RingHaptics>.fromOpaque(ctx!).takeUnretainedValue()
-            rh.handle(type, event)
-            return Unmanaged.passUnretained(event)
-        }, userInfo: me) else {
-            log.error("ring haptics: event tap unavailable")
-            return
+    private static let watched: NSEvent.EventTypeMask = [
+        .mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged, .leftMouseDown, .rightMouseDown,
+    ]
+
+    private func installMonitors() {
+        guard monitors.isEmpty else { return }
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: Self.watched, handler: { [weak self] event in
+            self?.handle(event)
+        }) {
+            monitors.append(global)
+        } else {
+            log.error("ring haptics: pointer monitor unavailable (Accessibility)")
         }
-        let source = CFMachPortCreateRunLoopSource(nil, port, 0)
-        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
-        tap = port
-        tapSource = source
+        if let local = NSEvent.addLocalMonitorForEvents(matching: Self.watched, handler: { [weak self] event in
+            self?.handle(event)
+            return event
+        }) {
+            monitors.append(local)
+        }
     }
 
-    private func handle(_ type: CGEventType, _ event: CGEvent) {
-        switch type {
-        case .tapDisabledByTimeout, .tapDisabledByUserInput:
-            if active, let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+    private func removeMonitors() {
+        monitors.forEach(NSEvent.removeMonitor)
+        monitors.removeAll()
+    }
+
+    private func handle(_ event: NSEvent) {
+        guard active else { return }
+        switch event.type {
         case .leftMouseDown, .rightMouseDown:
-            if active { end() } // a click picks the slice in tap mode
+            end() // a click picks the slice in tap mode
         default:
-            if active {
-                moved(event.getDoubleValueField(.mouseEventDeltaX), event.getDoubleValueField(.mouseEventDeltaY))
-            }
+            moved(Double(event.deltaX), Double(event.deltaY))
         }
     }
 }
