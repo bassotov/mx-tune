@@ -28,7 +28,10 @@ if [ -d "$ICON_SOURCE" ] && xcrun --find actool >/dev/null 2>&1; then
     /usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string Mxtune" "$APP/Contents/Info.plist" >/dev/null 2>&1 || true
     /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string Mxtune" "$APP/Contents/Info.plist" >/dev/null 2>&1 || true
   else
-    echo "note: actool could not compile the icon; the app ships without one"
+    # Fail loudly: a quiet note here once shipped an app with no icon at all.
+    cat "$ICON_BUILD/actool.log" >&2
+    echo "error: actool could not compile $ICON_SOURCE" >&2
+    exit 1
   fi
   rm -rf "$ICON_BUILD"
 fi
