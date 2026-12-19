@@ -1,0 +1,49 @@
+#!/bin/bash
+# Build MX Tune, sign it with a stable identity (so the Accessibility grant survives rebuilds),
+# and install it to ~/Applications.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+swift build -c release --arch arm64
+BIN="$(swift build -c release --arch arm64 --show-bin-path)"
+
+APP=".build/MX Tune.app"
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS"
+cp "$BIN/MXTune" "$APP/Contents/MacOS/MXTune"
+cp Resources/Info.plist "$APP/Contents/Info.plist"
+
+# One icon for both products: the droplet's Icon Composer document, compiled the way
+# `droppykit build` compiles it, so Finder and Privacy & Security show the same mark.
+ICON_SOURCE="Droplet/.droppykit/Mxtune.icon"
+if [ -d "$ICON_SOURCE" ] && xcrun --find actool >/dev/null 2>&1; then
+  mkdir -p "$APP/Contents/Resources"
+  ICON_BUILD="$(mktemp -d)"
+  if xcrun actool --output-format human-readable-text --app-icon Mxtune \
+      --output-partial-info-plist "$ICON_BUILD/icon.plist" --platform macosx --target-device mac \
+      --minimum-deployment-target 26.0 --compile "$ICON_BUILD" "$ICON_SOURCE" >"$ICON_BUILD/actool.log" 2>&1; then
+    for artifact in "$ICON_BUILD/Mxtune.icns" "$ICON_BUILD/Assets.car"; do
+      [ -f "$artifact" ] && cp "$artifact" "$APP/Contents/Resources/"
+    done
+    /usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string Mxtune" "$APP/Contents/Info.plist" >/dev/null 2>&1 || true
+    /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string Mxtune" "$APP/Contents/Info.plist" >/dev/null 2>&1 || true
+  else
+    echo "note: actool could not compile the icon; the app ships without one"
+  fi
+  rm -rf "$ICON_BUILD"
+fi
+
+IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development/ {print $2; exit}')}"
+codesign --force --sign "${IDENTITY:--}" "$APP"
+echo "Signed with: ${IDENTITY:-ad-hoc (Accessibility must be re-granted after each rebuild)}"
+
+DEST="$HOME/Applications/MX Tune.app"
+if pgrep -x MXTune >/dev/null; then
+  osascript -e 'quit app "MX Tune"' || true
+  sleep 1
+fi
+mkdir -p "$HOME/Applications"
+rm -rf "$DEST"
+cp -R "$APP" "$DEST"
+open "$DEST"
+echo "Installed: $DEST"

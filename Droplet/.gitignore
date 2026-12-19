@@ -1,0 +1,9 @@
+.build/
+.swiftpm/
+.DS_Store
+shots/
+/*.icon
+/.droppykit/*.icon
+# This repository versions its own icon so a local build from GitHub has one.
+# A Store submission carries no icon: `droppykit submit` leaves it out.
+!/.droppykit/Mxtune.icon

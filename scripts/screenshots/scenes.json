@@ -1,0 +1,154 @@
+{
+  "canvas": {
+    "width": 2560,
+    "height": 1600
+  },
+  "storeAssetName": "Screenshot-{n}.png",
+  "style": {
+    "titleSize": 108,
+    "subtitleSize": 46,
+    "margin": 170,
+    "platePadding": 22,
+    "plateTint": 0.05,
+    "plateBlur": 36,
+    "scrim": 0.75
+  },
+  "backgrounds": {
+    "sky": "https://getdroppy.app/assets/creator-kit/wallpapers/droppy-blue-sky-4k.png",
+    "clouds": "https://getdroppy.app/assets/creator-kit/wallpapers/droppy-blue-clouds-4k.png",
+    "horizon": "https://getdroppy.app/assets/creator-kit/wallpapers/droppy-blue-horizon-4k.png",
+    "lake": "https://getdroppy.app/assets/creator-kit/wallpapers/droppy-blue-lake-4k.png",
+    "baroque-clouds": "https://dl.getdroppy.app/site-assets/press-kit/07-wallpapers/wall-baroque-clouds.png",
+    "celestial-whale": "https://dl.getdroppy.app/site-assets/press-kit/07-wallpapers/wall-celestial-whale.png",
+    "creation-droplet": "https://dl.getdroppy.app/site-assets/press-kit/07-wallpapers/wall-creation-droplet.png",
+    "moonlit-sea": "https://dl.getdroppy.app/site-assets/press-kit/07-wallpapers/wall-moonlit-sea.png",
+    "swan-lake": "https://dl.getdroppy.app/site-assets/press-kit/07-wallpapers/wall-swan-lake.png",
+    "winged-pegasus": "https://dl.getdroppy.app/site-assets/press-kit/07-wallpapers/wall-winged-pegasus.png"
+  },
+  "scenes": [
+    {
+      "file": "store-0-card.png",
+      "title": "MX Tune card",
+      "background": "clouds",
+      "backgroundFocusY": 0.75,
+      "canvas": {
+        "width": 1860,
+        "height": 1200
+      },
+      "capture": "shelf-island",
+      "layout": "island",
+      "zoom": 4,
+      "docs": false,
+      "store": true
+    },
+    {
+      "file": "store-1-shelf.png",
+      "title": "MX Tune on the shelf",
+      "background": "baroque-clouds",
+      "backgroundFocusY": 0.32,
+      "canvas": {
+        "width": 3200,
+        "height": 768
+      },
+      "capture": "shelf-notch",
+      "layout": "band",
+      "zoom": 2.0,
+      "docs": false,
+      "store": true
+    },
+    {
+      "file": "store-2-remap.png",
+      "title": "Tap a button to remap it",
+      "background": "swan-lake",
+      "backgroundFocusY": 0.04,
+      "canvas": {
+        "width": 3200,
+        "height": 768
+      },
+      "capture": "shelf-notch-remap",
+      "layout": "band",
+      "zoom": 2.0,
+      "docs": false,
+      "store": true
+    },
+    {
+      "file": "store-3-settings.png",
+      "title": "The detail in Droppy's settings",
+      "background": "moonlit-sea",
+      "backgroundFocusY": 0.0,
+      "canvas": {
+        "width": 3200,
+        "height": 768
+      },
+      "capture": "settings-pane",
+      "layout": "band-panes",
+      "crops": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "docs": false,
+      "store": true
+    },
+    {
+      "file": "01-buttons.png",
+      "title": "Every button, your way",
+      "subtitle": "Remap the gesture button, side buttons and haptic panel without Logi Options+.",
+      "background": "sky",
+      "capture": "settings-pane",
+      "sections": [
+        0,
+        0
+      ],
+      "layout": "top",
+      "store": false
+    },
+    {
+      "file": "02-tuning.png",
+      "title": "Speed presets,\nSmartShift and haptics",
+      "titleSize": 96,
+      "textWidth": 1000,
+      "subtitle": "Set the Slow, Normal and Fast speeds the shelf picks from, the wheel and haptic strength. Applied the moment you let go.",
+      "background": "horizon",
+      "capture": "settings-pane",
+      "sections": [
+        1,
+        3
+      ],
+      "layout": "left",
+      "store": false
+    },
+    {
+      "file": "03-shelf.png",
+      "title": "Your mouse, in the notch",
+      "subtitle": "Tap a button on the sketch to remap it, pick a speed, switch haptics. The detail stays in settings.",
+      "background": "lake",
+      "capture": "shelf-notch",
+      "layout": "notch",
+      "corner": 0,
+      "plate": false,
+      "store": false,
+      "zoom": 2.6
+    },
+    {
+      "file": "04-menubar.png",
+      "title": "Works without\nDroppy too",
+      "subtitle": "The same controls as a standalone menu bar app. Open source, no account needed.",
+      "textWidth": 1000,
+      "background": "clouds",
+      "capture": "menubar-panel",
+      "layout": "right",
+      "corner": 16,
+      "store": false
+    }
+  ]
+}

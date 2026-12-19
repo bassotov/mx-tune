@@ -1,0 +1,52 @@
+{
+  "id": "mxtune",
+  "name": "MX Tune",
+  "version": "1.0.0",
+  "summary": "Remap and tune your Logitech MX mouse",
+  "description": "DPI, SmartShift, scroll-wheel force, haptic strength and button remapping for Logitech MX mice over Bluetooth, without Logi Options+. The gesture button can open Droppy's Action Ring, with a haptic tick for each action you pass.",
+  "category": "System",
+  "kit": {
+    "abi": 1,
+    "minAPI": "1.36.0"
+  },
+  "minAppVersion": "16.0.1",
+  "capabilities": [
+    "accessibility"
+  ],
+  "surfaces": [
+    "shelf-widget",
+    "settings-pane"
+  ],
+  "icon": "Mxtune.icon",
+  "creator": {
+    "name": "Pasha Barbashin",
+    "kind": "community",
+    "url": "https://barbash.in",
+    "avatar": "Creator.png",
+    "gitlab": "your-gitlab-username"
+  },
+  "source": {
+    "repository": "https://gitlab.com/droppyformac1/droplets/-/tree/main/droplets/mxtune",
+    "license": "MIT"
+  },
+  "screenshots": [
+    "Screenshot-1.png",
+    "Screenshot-2.png",
+    "Screenshot-3.png",
+    "Screenshot-4.png"
+  ],
+  "keywords": [
+    "mouse",
+    "logitech",
+    "mx master",
+    "dpi",
+    "smartshift",
+    "haptics",
+    "remap",
+    "buttons"
+  ],
+  "minMacOS": "26.0",
+  "capabilityReasons": {
+    "accessibility": "Remapped mouse buttons send keyboard shortcuts and clicks."
+  }
+}

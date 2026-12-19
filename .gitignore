@@ -1,0 +1,28 @@
+# SwiftPM
+.build/
+.swiftpm/
+Droplet/.build/
+
+# Droplet harness output (droppykit run --shots)
+Droplet/shots/
+
+# Screenshot pipeline: downloaded backgrounds
+.cache/
+
+# macOS
+.DS_Store
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+
+# Local agent wiring (absolute paths for one machine; `droppykit agent` writes them)
+.mcp.json
+.cursor/
+.claude/settings.local.json
+
+# Signing material, should any ever land here
+*.p12
+*.cer
+*.mobileprovision
