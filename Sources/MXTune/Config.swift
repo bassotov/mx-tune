@@ -153,6 +153,10 @@ struct Config: Codable, Equatable {
     /// existed) means `defaultSpeedPresets`; read them through `speeds`.
     var speedPresets: [Int]?
     var wheel: WheelSettings?
+    /// Lines every wheel notch scrolls, however slowly the wheel turns. nil = off: macOS reads the
+    /// wheel itself, and its acceleration (or a smooth-scrolling app on top) shrinks a slow notch to
+    /// a fraction of a line, so the page moves only every few notches. Read it through `notchLines`.
+    var scrollLines: Int?
     var haptics: HapticSettings?
     /// Tick the haptic motor as the pointer moves across Droppy's Action Ring. nil = on.
     var ringTicks: Bool?
@@ -164,6 +168,14 @@ struct Config: Codable, Equatable {
     static let defaultSpeedPresets = [800, 1600, 3200]
     static let speedRange = 200...8000
     static let speedStep = 50
+    static let scrollLinesRange = 1...10
+    /// Where "Scroll every notch" starts when switched on.
+    static let defaultScrollLines = 3
+
+    /// Lines per notch while "Scroll every notch" is on, inside `scrollLinesRange`; nil while off.
+    var notchLines: Int? {
+        scrollLines.map { min(max($0, Self.scrollLinesRange.lowerBound), Self.scrollLinesRange.upperBound) }
+    }
 
     /// Slow, Normal and Fast, always three, each inside `speedRange`.
     var speeds: [Int] {
@@ -189,6 +201,7 @@ struct Config: Codable, Equatable {
         dpi: nil,
         speedPresets: nil,
         wheel: nil,
+        scrollLines: nil,
         haptics: nil,
         ringTicks: nil,
         buttons: [

@@ -24,7 +24,7 @@ Tested on the MX Master 4 SE. Other HID++ 2.0 MX mice may work in part.
 
 - **Buttons.** The action for the selected button. Per-app overrides and custom shortcuts live in the config file: see the [root README](../README.md#configuration).
 - **Pointer.** Speed in DPI.
-- **Scroll wheel.** SmartShift, the free-spin threshold, and ratchet force.
+- **Scroll wheel.** SmartShift, the free-spin threshold, and ratchet force. "Scroll every notch" (off to start) makes every notch scroll the same number of lines, however slowly you turn the wheel, so smooth scrolling never swallows a slow notch.
 - **Haptics.** Haptic feedback on or off, its strength, and Action Ring ticks. Shown only for mice with a haptic motor.
 
 ## Privacy

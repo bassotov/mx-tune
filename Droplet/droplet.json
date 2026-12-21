@@ -47,6 +47,6 @@
   ],
   "minMacOS": "26.0",
   "capabilityReasons": {
-    "accessibility": "Remapped mouse buttons send keyboard shortcuts and clicks."
+    "accessibility": "Remapped mouse buttons send keyboard shortcuts and clicks, and Scroll every notch sends the wheel's scrolls."
   }
 }

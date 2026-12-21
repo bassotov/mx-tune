@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Added Scroll every notch: each wheel notch scrolls a set number of lines, however slowly you turn it, so a slow notch is never lost to macOS's scroll acceleration or a smooth-scrolling app. Off to start.
+
 ## [1.0.0] - 2026-12-19
 
 - Added the MX Tune shelf widget: a drawing of the mouse where tapping a button opens a menu to remap it, Slow, Normal and Fast speed presets, haptic strength from off to strong, and the battery level. It has a compact layout for when it shares a row with another widget.

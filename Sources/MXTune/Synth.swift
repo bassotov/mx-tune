@@ -26,6 +26,20 @@ enum Synth {
         }
     }
 
+    /// Scrolls by whole lines, the way a notched wheel does. Positive moves the content down
+    /// (scrolls up), before any natural-scrolling flip, which the caller applies.
+    static func scroll(lines: Int32) {
+        guard lines != 0 else { return }
+        CGEvent(scrollWheelEvent2Source: source, units: .line, wheelCount: 1, wheel1: lines, wheel2: 0, wheel3: 0)?
+            .post(tap: .cghidEventTap)
+    }
+
+    /// macOS's "Natural scrolling" setting, which it applies to the wheel before apps see it.
+    /// Events MX Tune posts skip that step, so it flips them itself.
+    static var naturalScrolling: Bool {
+        CFPreferencesCopyAppValue("com.apple.swipescrolldirection" as CFString, kCFPreferencesAnyApplication) as? Bool ?? true
+    }
+
     private static func mouse(_ n: Int, down: Bool) {
         let location = CGEvent(source: nil)?.location ?? .zero
         guard let e = CGEvent(mouseEventSource: source,

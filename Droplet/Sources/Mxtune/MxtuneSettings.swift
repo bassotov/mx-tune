@@ -11,6 +11,7 @@ extension MxtuneDroplet: SettingsPaneProviding {
         [
             SettingsSearchEntry(title: "Speed", keywords: ["dpi", "mouse", "pointer", "slow", "normal", "fast", "presets"]),
             SettingsSearchEntry(title: "SmartShift", keywords: ["scroll", "wheel", "ratchet"]),
+            SettingsSearchEntry(title: "Scroll every notch", keywords: ["scroll", "wheel", "lines", "skip", "smooth"]),
             SettingsSearchEntry(title: "Haptic feedback", keywords: ["haptics", "vibration"]),
             SettingsSearchEntry(title: "Buttons", keywords: ["remap", "gesture", "back", "forward"]),
         ]
@@ -25,6 +26,7 @@ private struct MxtuneSettings: View {
     @State private var speeds: [Double] = Config.defaultSpeedPresets.map(Double.init)
     @State private var sensitivity: Double = 10
     @State private var force: Double = 75
+    @State private var scrollLines = Double(Config.defaultScrollLines)
     @State private var hapticLevel: Double = 45
 
     private var mouse: MouseManager { droplet.mouse }
@@ -195,6 +197,29 @@ private struct MxtuneSettings: View {
                         if !editing { mouse.updateWheel { $0.force = Int(force) } }
                     }
                 )
+                if mouse.canScrollEveryNotch {
+                    DropletSettingsDivider()
+                    DropletToggleRow(
+                        title: "Scroll every notch",
+                        subtitle: "Each notch scrolls the same distance, however slowly you turn the wheel.",
+                        isOn: Binding(
+                            get: { mouse.config.scrollLines != nil },
+                            set: { mouse.config.scrollLines = $0 ? Int(scrollLines) : nil }
+                        )
+                    )
+                    if mouse.config.scrollLines != nil {
+                        DropletSettingsDivider()
+                        DropletSliderRow(
+                            title: "Lines per notch",
+                            value: "\(Int(scrollLines))",
+                            binding: $scrollLines,
+                            range: Double(Config.scrollLinesRange.lowerBound)...Double(Config.scrollLinesRange.upperBound),
+                            onEditingChanged: { editing in
+                                if !editing { mouse.config.scrollLines = Int(scrollLines.rounded()) }
+                            }
+                        )
+                    }
+                }
             }
         }
     }
@@ -243,6 +268,7 @@ private struct MxtuneSettings: View {
         speeds = mouse.config.speeds.map(Double.init)
         sensitivity = Double(mouse.currentWheel.sensitivity)
         force = Double(mouse.currentWheel.force)
+        scrollLines = Double(mouse.config.notchLines ?? Config.defaultScrollLines)
         hapticLevel = Double(mouse.currentHaptics.level)
     }
 }

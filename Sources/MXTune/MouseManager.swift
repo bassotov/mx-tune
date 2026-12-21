@@ -15,6 +15,8 @@ final class MouseManager: ObservableObject {
     @Published private(set) var wheelState: WheelState?
     @Published private(set) var hapticState: HapticState?
     @Published private(set) var controls: [Control] = []
+    /// The mouse can send its wheel to MX Tune (hi-res wheel feature), so "Scroll every notch" works.
+    @Published private(set) var canScrollEveryNotch = false
     @Published private(set) var lastPressed: Control?
     @Published private(set) var error: String?
     /// Accessibility: needed to post shortcuts and clicks.
@@ -48,6 +50,10 @@ final class MouseManager: ObservableObject {
     private var available: [Control] = []
     private var reprogIndex: UInt8?
     private var wirelessIndex: UInt8?
+    private var wheelIndex: UInt8?
+    /// The wheel mode the mouse had before MX Tune took the wheel, given back when it lets go.
+    private var nativeWheelMode: UInt8 = 0
+    private var wheelTaken = false
     private var pressed: [UInt16: Action] = [:]
 
     private let frontmostLock = NSLock()
@@ -106,7 +112,9 @@ final class MouseManager: ObservableObject {
             pressed.removeAll()
             if let m = mouse {
                 for c in available { try? m.setDiverted(c.cid, false) }
+                if wheelTaken { try? m.setWheelMode(nativeWheelMode) }
             }
+            wheelTaken = false
             done.signal()
         }
         _ = done.wait(timeout: .now() + 2)
@@ -160,7 +168,10 @@ final class MouseManager: ObservableObject {
         guard !(trusted && canReadMouse) else { return }
         trustTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] t in
             guard let self else { return t.invalidate() }
-            if !self.trusted, AXIsProcessTrusted() { self.trusted = true }
+            if !self.trusted, AXIsProcessTrusted() {
+                self.trusted = true
+                self.hid { self.hidApply() } // Scroll every notch waits for this grant
+            }
             if !self.canReadMouse, Self.inputMonitoringGranted() {
                 self.canReadMouse = true
                 self.hid { self.hidOpenManager() }
@@ -282,13 +293,17 @@ final class MouseManager: ObservableObject {
                   let reprog = try d.index(of: Feature.reprogControls) else { d.close(); return }
             reprogIndex = reprog
             wirelessIndex = try d.index(of: Feature.wirelessStatus)
+            wheelIndex = try d.index(of: Feature.hiresWheel)
+            wheelTaken = false
+            // A crash can leave the wheel sent to HID++; the mouse's own mode never has bit 0 set.
+            if let mode = try d.wheelMode() { nativeWheelMode = mode & ~0x01 }
             let cids = try d.divertableControls()
             available = Control.allCases.filter { cids.contains($0.cid) }
             d.onNotification = { [weak self] f, fn, p in self?.hidNotification(f, fn, p) }
             mouse = d
-            let name = d.name, controls = available
+            let name = d.name, controls = available, wheel = wheelIndex != nil
             log.info("attached \(name, privacy: .public)")
-            main { self.deviceName = name; self.controls = controls }
+            main { self.deviceName = name; self.controls = controls; self.canScrollEveryNotch = wheel }
             hidApply()
         } catch {
             d.close()
@@ -303,6 +318,7 @@ final class MouseManager: ObservableObject {
         pressed.removeAll()
         m.close()
         mouse = nil
+        wheelTaken = false
         log.info("detached")
         main { self.deviceName = nil; self.battery = nil }
     }
@@ -319,6 +335,14 @@ final class MouseManager: ObservableObject {
             }
             if let h = c.haptics { try m.setHaptics(enabled: h.enabled, level: h.level) }
             for control in available { try m.setDiverted(control.cid, c.needsDivert(control)) }
+            if wheelIndex != nil {
+                // Without Accessibility macOS drops the scrolls MX Tune posts, so a taken wheel would
+                // do nothing: leave it with macOS until the grant lands (watchTrust applies again).
+                let take = c.notchLines != nil && AXIsProcessTrusted()
+                // Taken: wheel movement goes to HID++, one count per notch (low resolution).
+                try m.setWheelMode(take ? (nativeWheelMode & ~0x02) | 0x01 : nativeWheelMode)
+                wheelTaken = take
+            }
             let info = try m.dpi()
             let wheel = try m.wheel()
             let battery = try? m.batteryPercent()
@@ -354,6 +378,11 @@ final class MouseManager: ObservableObject {
                 Synth.perform(action, down: false)
                 main { RingHaptics.shared.released(action) }
             }
+        } else if feature == wheelIndex, function == 0, p.count >= 3 {
+            // Wheel movement while MX Tune has the wheel: signed notches, positive away from you.
+            guard let lines = hidConfig.notchLines else { return }
+            let notches = Int32(Int16(bitPattern: UInt16(p[1]) << 8 | UInt16(p[2])))
+            Synth.scroll(lines: notches * Int32(lines) * (Synth.naturalScrolling ? -1 : 1))
         } else if feature == wirelessIndex, function == 0 {
             // Mouse woke up / reconnected and forgot its settings.
             hid(after: 0.3) { self.hidApply() }
@@ -428,6 +457,7 @@ final class MouseManager: ObservableObject {
         wheelState = WheelState(mode: 2, threshold: 12, force: 65)
         hapticState = HapticState(enabled: true, level: 75)
         controls = Control.allCases
+        canScrollEveryNotch = true
         trusted = true
         canReadMouse = true
     }

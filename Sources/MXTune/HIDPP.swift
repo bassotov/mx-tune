@@ -100,6 +100,7 @@ enum Feature {
     static let battery: UInt16 = 0x1004
     static let reprogControls: UInt16 = 0x1B04
     static let smartShift: UInt16 = 0x2111
+    static let hiresWheel: UInt16 = 0x2121
     static let adjustableDPI: UInt16 = 0x2201
     static let haptics: UInt16 = 0x19B0
 }
@@ -142,6 +143,18 @@ extension HIDPPDevice {
     func setWheel(mode: UInt8, threshold: Int, force: Int) throws {
         let f = try require(Feature.smartShift)
         try request(f, 2, [mode, UInt8(clamping: threshold), UInt8(clamping: force)])
+    }
+
+    /// The wheel's mode byte (hi-res wheel feature): bit 0 sends wheel movement to HID++ instead of
+    /// the HID mouse report, bit 1 is high resolution, bit 2 inverts. nil if the mouse lacks it.
+    func wheelMode() throws -> UInt8? {
+        guard let f = try index(of: Feature.hiresWheel) else { return nil }
+        return try request(f, 1)[0]
+    }
+
+    func setWheelMode(_ mode: UInt8) throws {
+        guard let f = try index(of: Feature.hiresWheel) else { return }
+        try request(f, 2, [mode])
     }
 
     func batteryPercent() throws -> Int? {

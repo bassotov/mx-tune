@@ -55,6 +55,7 @@ I ended up with a super light MX Master fine-tuning app that replaces Logi Optio
 
 - **Pointer speed.** DPI from 200 to 8000 in steps of 50 (the range and step come from the mouse).
 - **Scroll wheel.** SmartShift on or off, the free-spin threshold, and the ratchet force.
+- **Scroll every notch.** Off unless you switch it on. macOS turns a slow single notch into a tenth of a line, and a smooth-scrolling app on top (Droppy's Liquid Mouse, for one) can shrink that to nothing, so the page moves only every few notches. With this on, MX Tune takes the wheel from macOS and scrolls a set number of lines (1 to 10, 3 to start) for every notch. Smooth scrolling still glides each one.
 - **Haptics.** Haptic feedback on or off and its strength, on mice with a haptic motor (the MX Master 4 thumb panel). Changing the strength plays a pulse so you can feel it.
 - **Button remapping.** Six controls can be remapped: middle click, back, forward, the gesture button, the wheel mode button and the haptic thumb panel. Each can do one of these:
   - leave the button alone (the mouse does what it does by itself)
@@ -177,6 +178,7 @@ The menu bar app has a "Config file" button that reveals it in Finder. The file 
 | --- | --- |
 | `dpi` | Pointer speed. Leave it out and MX Tune does not set it. |
 | `wheel` | `smartShift` (on or off), `sensitivity` (free-spin threshold, 1 to 50), `force` (ratchet force, 1 to 100). |
+| `scrollLines` | Scroll every notch: lines per notch, 1 to 10. Leave it out and macOS reads the wheel itself. |
 | `haptics` | `enabled`, and `level` (strength, 1 to 100). |
 | `ringTicks` | Haptic ticks across Droppy's Action Ring. On unless set to `false`. |
 | `buttons` | Control name to action. A control you leave out is not touched. |
@@ -214,10 +216,13 @@ Each setting is a HID++ feature, looked up by ID on the device:
 | SmartShift | `0x2111` | Wheel mode, free-spin threshold, ratchet force |
 | Reprogrammable controls | `0x1B04` | Button remapping |
 | Haptics | `0x19B0` | Strength, on or off, and playing a pulse |
+| Hi-res wheel | `0x2121` | Scroll every notch: wheel movement sent to MX Tune, one count per notch |
 | Battery | `0x1004` | Battery level |
 | Wireless status | `0x1D4B` | Noticing that the mouse woke up or reconnected |
 
 Remapping works by diverting a control. A diverted button stops doing its normal job and reports its press to MX Tune, which turns it into the configured action by posting synthetic keyboard or mouse events. Controls nobody has remapped stay undiverted, so the mouse handles them itself. Which action applies is decided at press time from the frontmost app's bundle ID.
+
+Scroll every notch works the same way for the wheel. MX Tune sets the hi-res wheel feature to send wheel movement over HID++, one count per notch, instead of in the mouse report macOS reads. For each notch it posts a scroll of the set number of lines, flipped when macOS's Natural scrolling is on, because posted events skip that step. Turning the setting off, quitting, or deactivating the droplet gives the wheel back in the mode the mouse had. The mouse forgets the setting when it sleeps or reconnects, so after a crash the wheel comes back by itself at the latest then.
 
 Mission Control, App Exposé and Show Desktop call `CoreDockSendNotification`, a private, undocumented function. It is loaded at runtime with `dlopen`. It works today, but Apple can change or remove it in any macOS release, and it would not pass App Store review.
 
@@ -227,7 +232,7 @@ The code is in `Sources/MXTune/`:
 
 - `HIDPP.swift`: HID++ transport and the feature calls.
 - `MouseManager.swift`: the HID thread, connect and reconnect handling, button events to actions.
-- `Synth.swift`: synthetic keys, clicks and Dock actions.
+- `Synth.swift`: synthetic keys, clicks, scrolls and Dock actions.
 - `Config.swift`: controls, actions and the config file.
 - `RingHaptics.swift`: the Action Ring ticks.
 - `SettingsView.swift`, `Theme.swift`: the menu bar panel.

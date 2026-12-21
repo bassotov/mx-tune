@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var dpi: Double = 1000
     @State private var sensitivity: Double = 10
     @State private var force: Double = 75
+    @State private var scrollLines = Double(Config.defaultScrollLines)
     @State private var hapticLevel: Double = 45
     @State private var selected: Control = .gesture
     @State private var recording: Control?
@@ -170,6 +171,18 @@ struct SettingsView: View {
             SliderRow(label: "Ratchet force", value: $force, range: 1...100, step: 1,
                       format: { "\(Int($0))%" },
                       commit: { updateWheel { $0.force = Int(force) } })
+            if mouse.canScrollEveryNotch {
+                SwitchRow(label: "Scroll every notch", isOn: Binding(
+                    get: { mouse.config.scrollLines != nil },
+                    set: { mouse.config.scrollLines = $0 ? Int(scrollLines) : nil }
+                ))
+                if mouse.config.scrollLines != nil {
+                    SliderRow(label: "Lines per notch", value: $scrollLines,
+                              range: Double(Config.scrollLinesRange.lowerBound)...Double(Config.scrollLinesRange.upperBound),
+                              step: 1, format: { "\(Int($0))" },
+                              commit: { mouse.config.scrollLines = Int(scrollLines) })
+                }
+            }
         }
     }
 
@@ -287,6 +300,7 @@ struct SettingsView: View {
         if let info = mouse.dpiInfo { dpi = Double(mouse.config.dpi ?? info.current) }
         sensitivity = Double(currentWheel.sensitivity)
         force = Double(currentWheel.force)
+        scrollLines = Double(mouse.config.notchLines ?? Config.defaultScrollLines)
         hapticLevel = Double(currentHaptics.level)
     }
 
