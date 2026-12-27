@@ -45,7 +45,7 @@ public final class MxtuneDroplet: NSObject, ObservableObject, Droplet {
 
     public func deactivate() {
         // Hands every button back to the mouse, closes it, ends the HID thread,
-        // removes the event tap and every observer.
+        // removes the pointer monitors and every observer.
         mouse.stop()
         relay = nil
         host = nil
