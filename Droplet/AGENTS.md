@@ -4,7 +4,7 @@
 
 ## Notes for this repository
 
-This package lives in the `Droplet/` folder of https://github.com/bassotov/mx-tune, next to a
+This package lives in the `Droplet/` folder of https://gitlab.com/bassotov/mx-tune, next to a
 standalone menu bar app that shares its mouse code.
 
 - Most files in `Sources/Mxtune/` are relative symlinks into `../../../Sources/MXTune/`

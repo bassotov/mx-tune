@@ -96,7 +96,7 @@ Both options build from source. There are no prebuilt or notarized releases.
 ### Menu bar app
 
 ```sh
-git clone https://github.com/bassotov/mx-tune.git
+git clone https://gitlab.com/bassotov/mx-tune.git
 cd mx-tune
 ./scripts/install.sh
 ```
@@ -119,7 +119,7 @@ You need [Droppy](https://getdroppy.app) (a release that ships DroppyKit 1.36; `
 git clone https://gitlab.com/droppyformac1/droppykit.git
 export PATH="$PWD/droppykit/Scripts:$PATH"
 
-git clone https://github.com/bassotov/mx-tune.git
+git clone https://gitlab.com/bassotov/mx-tune.git
 cd mx-tune/Droplet
 droppykit build
 ```
