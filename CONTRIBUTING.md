@@ -24,7 +24,7 @@ You need macOS 26 and a Swift 6.2 toolchain. `scripts/install.sh` builds, signs 
 - `Sources/MXTune/` is the standalone app. Most of it is shared with the droplet: the files in `Droplet/Sources/Mxtune/` that are symlinks must stay symlinks, and edits go to the originals.
 - Keep the shared files free of `DroppyKit` imports. Only `MxtuneDroplet.swift` and `MxtuneSettings.swift` may use it.
 - The package builds in Swift 5 language mode.
-- Do not run the menu bar app and the droplet together while testing. Both divert the mouse's buttons.
+- Only one copy (menu bar app or droplet) gets the mouse at a time. Quit the other one before you test a change, or yours will sit waiting.
 
 ## Licence
 

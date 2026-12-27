@@ -197,6 +197,8 @@ struct Config: Codable, Equatable {
         return SpeedPreset.allCases.first { speed($0) == dpi }
     }
 
+    /// A fresh install: every button on Default, so the mouse keeps all of them and MX Tune posts
+    /// nothing until the user picks an action.
     static let `default` = Config(
         dpi: nil,
         speedPresets: nil,
@@ -204,31 +206,9 @@ struct Config: Codable, Equatable {
         scrollLines: nil,
         haptics: nil,
         ringTicks: nil,
-        buttons: [
-            Control.back.rawValue: .back,
-            Control.forward.rawValue: .forward,
-            // Droppy's Action Ring listens for the forward mouse button.
-            Control.gesture.rawValue: .mouseButton(4),
-        ],
-        appOverrides: editorOverrides
+        buttons: [:],
+        appOverrides: [:]
     )
-
-    /// Code editors use ⌘[ / ⌘] for outdent/indent, so back/forward need their own shortcuts there.
-    static let editorOverrides: [String: [String: Action]] = {
-        let xcode: [String: Action] = [
-            Control.back.rawValue: .shortcut(Shortcut(keyCode: 123, modifiers: Mod.ctrl | Mod.cmd, display: "⌃⌘←")),
-            Control.forward.rawValue: .shortcut(Shortcut(keyCode: 124, modifiers: Mod.ctrl | Mod.cmd, display: "⌃⌘→")),
-        ]
-        let vscode: [String: Action] = [
-            Control.back.rawValue: .shortcut(Shortcut(keyCode: 27, modifiers: Mod.ctrl, display: "⌃-")),
-            Control.forward.rawValue: .shortcut(Shortcut(keyCode: 27, modifiers: Mod.ctrl | Mod.shift, display: "⌃⇧-")),
-        ]
-        return [
-            "com.apple.dt.Xcode": xcode,
-            "com.microsoft.VSCode": vscode,
-            "com.todesktop.230313mzl4w4u92": vscode, // Cursor
-        ]
-    }()
 
     func action(for control: Control, app: String?) -> Action {
         if let app, let a = appOverrides[app]?[control.rawValue] { return a }
@@ -258,7 +238,11 @@ struct Config: Codable, Equatable {
         c.dpi = 1600 // Normal
         c.wheel = WheelSettings(smartShift: true, sensitivity: 12, force: 65)
         c.haptics = HapticSettings(enabled: true, level: 75)
-        c.buttons[Control.gesture.rawValue] = .missionControl
+        c.buttons = [
+            Control.back.rawValue: .back,
+            Control.forward.rawValue: .forward,
+            Control.gesture.rawValue: .missionControl,
+        ]
         return c
     }()
 

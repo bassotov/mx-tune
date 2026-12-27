@@ -9,7 +9,7 @@ Tested on the MX Master 4 SE. Other HID++ 2.0 MX mice may work in part.
 ## What it does
 
 - **Shelf widget.** The mouse: tap a button on it to remap it in Droppy's menu, right there. Slow, Normal and Fast speed pills with the current DPI, a haptics switch, the battery and a gear to the settings page. Sharing a row, it shows the DPI, the battery and the haptics switch.
-- **Buttons.** Remap the middle, back, forward, gesture, wheel mode and haptic thumb panel buttons to a shortcut, a mouse button, Mission Control, App Exposé, Show Desktop, or a Space change. Back and forward send ⌘[ and ⌘] by default, and the gesture button sends mouse button 5 for the Action Ring.
+- **Buttons.** Remap the middle, back, forward, gesture, wheel mode and haptic thumb panel buttons to a shortcut, a mouse button, Mission Control, App Exposé, Show Desktop, or a Space change. Every button starts on Default, so the mouse works as before until you pick an action. For the Action Ring, set the gesture button to "Mouse forward button".
 - **Pointer, scroll wheel and haptics.** DPI, SmartShift and its free-spin threshold, ratchet force, haptic strength.
 - **Action Ring ticks.** A light tap on the mouse as the pointer moves between ring actions.
 - **Reconnects.** Settings are applied again whenever the mouse wakes or reconnects.
@@ -47,7 +47,7 @@ That writes `.build/Mxtune.droplet`. Drag it onto Droppy, in Settings → Store 
 
 Most of the mouse code is shared with the standalone app through symlinks in `Sources/Mxtune/` that point into the repository's top-level `Sources/MXTune/`. Edit the originals there.
 
-Do not run this droplet and the standalone MX Tune app at the same time. Both divert the mouse's buttons, so a remapped press would fire twice. Quit the app, and turn off its "Open at login" switch, before you turn the droplet on.
+This droplet and the standalone MX Tune app can both be running: only the first to start talks to the mouse, so a remapped press never fires twice. The other one says who has the mouse and takes over within a few seconds once that copy quits.
 
 The icon in `.droppykit/Mxtune.icon` is only for local builds from this repository. The icon for a Droppy Store listing is made by Droppy, and a Store submission does not carry one.
 

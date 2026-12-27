@@ -191,19 +191,30 @@ final class MouseManager: ObservableObject {
         Bundle.main.bundleIdentifier == "dev.pasha.mxtune" ? "the MX Tune menu bar app" : "the MX Tune droplet in Droppy"
     }
 
+    private enum Ownership: Equatable {
+        case ours, theirs
+        /// The lock can't be used at all, so nobody knows whether another copy has the mouse.
+        case unknown(String)
+    }
+
     /// Takes the ownership lock without waiting. The kernel drops it when this process exits,
-    /// crashes included, so a stale lock can't block the next copy.
-    private func acquireOwnership() -> Bool {
-        if ownerFD >= 0 { return true }
+    /// crashes included, so a stale lock can't block the next copy. O_CLOEXEC keeps it out of child
+    /// processes: one Droppy started would otherwise hold the mouse after Droppy itself quit.
+    private func acquireOwnership() -> Ownership {
+        if ownerFD >= 0 { return .ours }
         try? FileManager.default.createDirectory(at: Self.ownerURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let fd = open(Self.ownerURL.path, O_CREAT | O_RDWR, 0o644)
-        guard fd >= 0 else { return true } // can't lock at all: don't lock anyone out
-        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { close(fd); return false }
+        let fd = open(Self.ownerURL.path, O_CREAT | O_RDWR | O_CLOEXEC, 0o644)
+        guard fd >= 0 else { return .unknown(String(cString: strerror(errno))) }
+        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+            let code = errno
+            close(fd)
+            return code == EWOULDBLOCK ? .theirs : .unknown(String(cString: strerror(code)))
+        }
         ftruncate(fd, 0)
         let name = Array(Self.ownerName.utf8)
         _ = name.withUnsafeBufferPointer { pwrite(fd, $0.baseAddress, $0.count, 0) }
         ownerFD = fd
-        return true
+        return .ours
     }
 
     private func releaseOwnership() {
@@ -265,16 +276,35 @@ final class MouseManager: ObservableObject {
 
     private func hidOpenManager() {
         guard let m = manager, !managerOpen, hidRunning else { return }
-        guard acquireOwnership() else {
+        switch acquireOwnership() {
+        case .ours:
+            break
+        case .theirs:
             let holder = Self.currentHolder()
             main { if self.heldElsewhere != holder { self.heldElsewhere = holder } }
             hid(after: 2) { self.hidOpenManager() } // takes over once the other copy quits
             return
+        case .unknown(let reason):
+            // Leave the mouse alone: two copies running unlocked would fire every press twice.
+            let message = "Couldn't lock the mouse for this copy of MX Tune: \(reason)"
+            main {
+                guard self.error != message else { return }
+                log.error("\(message, privacy: .public)")
+                self.error = message
+            }
+            hid(after: 2) { self.hidOpenManager() }
+            return
         }
-        main { if self.heldElsewhere != nil { self.heldElsewhere = nil } }
+        main {
+            guard self.heldElsewhere != nil else { return }
+            self.heldElsewhere = nil
+            self.reloadConfigFromDisk() // the other copy may have changed it since this one launched
+        }
         let status = IOHIDManagerOpen(m, IOOptionBits(kIOHIDOptionsTypeNone))
         guard status == kIOReturnSuccess else {
             log.error("IOHIDManagerOpen failed: \(status)")
+            IOHIDManagerClose(m, IOOptionBits(kIOHIDOptionsTypeNone))
+            releaseOwnership() // this copy can't use the mouse, so let the other one have it
             return
         }
         managerOpen = true

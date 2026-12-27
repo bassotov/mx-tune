@@ -64,8 +64,8 @@ I ended up with a super light MX Master fine-tuning app that replaces Logi Optio
   - send a keyboard shortcut (the menu bar app can record one)
   - open Mission Control, App Exposé or Show Desktop
   - go to the previous or next Space
-- **Per-app overrides.** Give a control a different action while a specific app is frontmost. Xcode, VS Code and Cursor ship with their own back and forward shortcuts, because ⌘[ and ⌘] mean outdent and indent there. Overrides live in the config file.
-- **Sensible defaults.** Back sends ⌘[, forward sends ⌘], and the gesture button sends mouse button 5 (the "forward" button), which is handy for opening Droppy's Action Ring.
+- **Per-app overrides.** Give a control a different action while a specific app is frontmost. Useful if you set back and forward to ⌘[ and ⌘]: those mean outdent and indent in Xcode, VS Code and Cursor, so give them other shortcuts there. Overrides live in the config file, and the [example](#configuration) has Xcode's.
+- **Nothing changes until you say so.** Every button starts on Default, so the mouse works as before until you pick an action. To open Droppy's Action Ring, set the gesture button to "Mouse forward button" (mouse button 5).
 - **Haptic ticks for Droppy's Action Ring.** With Droppy running and haptics on, the mouse ticks each time the pointer moves into a new slice of the open ring. See [How it works](#how-it-works) for how this is done and its limits.
 - **Survives reconnects.** The mouse forgets DPI, wheel and button settings when it sleeps or reconnects. MX Tune applies them again on every connect and wake.
 - **Battery level** in the panel and on the shelf widget.
@@ -128,7 +128,7 @@ That writes `Droplet/.build/Mxtune.droplet`. Drag it onto Droppy, in Settings �
 
 The droplet's shelf widget is where you use it: tap a button on the mouse to remap it in Droppy's menu, pick Slow, Normal or Fast, switch haptics, with the battery in the header. Its settings pane has the detail: every button, the current speed and the three preset speeds, the wheel and haptic strength. The pane picks from the preset actions; recording a custom shortcut is a menu bar app feature, so for the droplet put custom shortcuts in the config file.
 
-Never run both at once. If the menu bar app and the droplet are both active, each press of a remapped button fires twice. Quit the app and turn off its "Open at login" switch before you switch.
+You only need one. If the menu bar app and the droplet are both running, the first to start takes the mouse, so a press never fires twice. The other one says who has it and takes over within a few seconds once that copy quits.
 
 The icon in `Droplet/.droppykit/Mxtune.icon` is only for local builds. The icon for a Droppy Store listing is made by Droppy, and a Store submission does not carry one.
 
@@ -138,7 +138,7 @@ More in [Droplet/README.md](Droplet/README.md).
 
 macOS asks for two permissions, for MX Tune or, in droplet mode, for Droppy:
 
-- **Input Monitoring.** Opening the mouse's HID interface counts as listening to input devices, so macOS requires it. MX Tune uses it only to exchange HID++ messages with the mouse. The same permission covers the listen-only event tap used for Action Ring ticks.
+- **Input Monitoring.** Opening the mouse's HID interface counts as listening to input devices, so macOS requires it. MX Tune uses it only to exchange HID++ messages with the mouse.
 - **Accessibility.** Needed to post the keyboard shortcuts and mouse clicks your remapped buttons send. Without it macOS drops them. DPI, wheel and haptics settings do not depend on it.
 
 The panel shows a Permissions card with an Open button until both are granted. MX Tune polls for both and picks them up as soon as they are granted.
@@ -224,9 +224,9 @@ Remapping works by diverting a control. A diverted button stops doing its normal
 
 Scroll every notch works the same way for the wheel. MX Tune sets the hi-res wheel feature to send wheel movement over HID++, one count per notch, instead of in the mouse report macOS reads. For each notch it posts a scroll of the set number of lines, flipped when macOS's Natural scrolling is on, because posted events skip that step. Turning the setting off, quitting, or deactivating the droplet gives the wheel back in the mode the mouse had. The mouse forgets the setting when it sleeps or reconnects, so after a crash the wheel comes back by itself at the latest then.
 
-Mission Control, App Exposé and Show Desktop call `CoreDockSendNotification`, a private, undocumented function. It is loaded at runtime with `dlopen`. It works today, but Apple can change or remove it in any macOS release, and it would not pass App Store review.
+Mission Control, App Exposé and Show Desktop use public routes only. Mission Control opens macOS's own Mission Control app. App Exposé and Show Desktop press the keyboard shortcuts set for "Application windows" and "Show Desktop" in System Settings, so a shortcut you changed still works, and one you switched off does nothing.
 
-Ring ticks are an approximation. Droppy has no API that says which slice of the Action Ring is selected, so MX Tune copies its geometry. When the gesture button (or whichever control you set) sends the mouse button that Droppy's ring is bound to, MX Tune reads Droppy's preferences (`ring_outerActions` for the slice count and `ringShortcut` for the trigger, domain `iordv.Droppy`) and, while the ring is open, watches pointer movement with a listen-only event tap. It picks the slice from the direction you have moved since the ring opened and plays a short pulse when that changes. The tap is on only while the ring is open and stops after 10 seconds. If Droppy changes how its ring works, the ticks can drift from what you see.
+Ring ticks are an approximation. Droppy has no API that says which slice of the Action Ring is selected, so MX Tune copies its geometry. When the gesture button (or whichever control you set) sends the mouse button that Droppy's ring is bound to, MX Tune reads Droppy's preferences (`ring_outerActions` for the slice count and `ringShortcut` for the trigger, domain `iordv.Droppy`) and, while the ring is open, watches pointer movement and clicks with `NSEvent` monitors, which can see events but not block or change them for other apps. It picks the slice from the direction you have moved since the ring opened and plays a short pulse when that changes. The monitors are on only while the ring is open and stop after 10 seconds at most. If Droppy changes how its ring works, the ticks can drift from what you see.
 
 The code is in `Sources/MXTune/`:
 
@@ -255,7 +255,7 @@ MX Tune works entirely on your Mac. The code contains no networking, no analytic
 
 What it reads: the mouse (over Bluetooth, through HID++), which app is frontmost (a bundle ID, to pick per-app overrides), and Droppy's preferences for the Action Ring (read only, and only when Droppy is installed). Pointer movement is looked at only while the Action Ring is open, to choose a slice, and is not recorded or stored.
 
-What it writes: `~/Library/Application Support/MX Tune/config.json`, and a few lines to the system log (the mouse's name, and errors) under the subsystem `dev.pasha.mxtune`.
+What it writes: `~/Library/Application Support/MX Tune/config.json`, a `mouse.lock` file next to it (which copy has the mouse), and a few lines to the system log (the mouse's name, and errors) under the subsystem `dev.pasha.mxtune`.
 
 To remove it, quit the app, delete `~/Applications/MX Tune.app` and delete `~/Library/Application Support/MX Tune/`.
 
