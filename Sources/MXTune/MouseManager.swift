@@ -54,7 +54,7 @@ final class MouseManager: ObservableObject {
     /// The wheel mode the mouse had before MX Tune took the wheel, given back when it lets go.
     private var nativeWheelMode: UInt8 = 0
     private var wheelTaken = false
-    private var pressed: [UInt16: Action] = [:]
+    private var held = HeldButtons()
 
     private let frontmostLock = NSLock()
     private var _frontmost: String?
@@ -92,6 +92,7 @@ final class MouseManager: ObservableObject {
             runLoop = rl
             CFRunLoopAddCommonMode(rl, hidWaitMode)
             hidRunning = true
+            held.startListening()
             hidSetUpManager(rl)
             ready.signal()
             while hidRunning { CFRunLoopRunInMode(.defaultMode, 3600, false) }
@@ -108,8 +109,8 @@ final class MouseManager: ObservableObject {
     func shutdown() {
         let done = DispatchSemaphore(value: 0)
         hid { [self] in
-            for (_, a) in pressed { Synth.perform(a, down: false) }
-            pressed.removeAll()
+            // Release first: the app in front shouldn't wait for the mouse to answer.
+            for a in held.stopListening() { Synth.perform(a, down: false) }
             if let m = mouse {
                 for c in available { try? m.setDiverted(c.cid, false) }
                 if wheelTaken { try? m.setWheelMode(nativeWheelMode) }
@@ -344,8 +345,7 @@ final class MouseManager: ObservableObject {
 
     private func hidDetach(_ device: IOHIDDevice) {
         guard let m = mouse, CFEqual(m.device, device) else { return }
-        for (_, a) in pressed { Synth.perform(a, down: false) }
-        pressed.removeAll()
+        for a in held.releaseAll() { Synth.perform(a, down: false) }
         m.close()
         mouse = nil
         wheelTaken = false
@@ -356,7 +356,8 @@ final class MouseManager: ObservableObject {
     /// Pushes the whole config to the mouse. DPI, wheel and diversion are volatile, so this
     /// runs on every connect and every wake.
     private func hidApply() {
-        guard let m = mouse else { return }
+        // Once the buttons are handed back, a late wake or config change must not take them again.
+        guard held.isListening, let m = mouse else { return }
         let c = hidConfig
         do {
             if let dpi = c.dpi { try m.setDPI(dpi) }
@@ -390,23 +391,30 @@ final class MouseManager: ObservableObject {
     private func hidNotification(_ feature: UInt8, _ function: UInt8, _ p: [UInt8]) {
         if feature == reprogIndex, function == 0 {
             // Diverted buttons: up to four control IDs currently held.
-            var held: Set<UInt16> = []
+            var now: Set<UInt16> = []
             for i in stride(from: 0, to: 8, by: 2) {
                 let cid = UInt16(p[i]) << 8 | UInt16(p[i + 1])
-                if cid != 0 { held.insert(cid) }
+                if cid != 0 { now.insert(cid) }
             }
-            for cid in held where pressed[cid] == nil {
-                guard let control = Control.from(cid: cid) else { continue }
-                var action = hidConfig.action(for: control, app: frontmost)
-                if action == .native { action = control.nativeEquivalent }
-                pressed[cid] = action
-                Synth.perform(action, down: true)
-                main { self.flash(control); RingHaptics.shared.pressed(action) }
+            let changes = held.report(now) { cid in
+                guard let control = Control.from(cid: cid) else { return nil }
+                let action = hidConfig.action(for: control, app: frontmost)
+                return action == .native ? control.nativeEquivalent : action
             }
-            for (cid, action) in pressed where !held.contains(cid) {
-                pressed[cid] = nil
-                Synth.perform(action, down: false)
-                main { RingHaptics.shared.released(action) }
+            for change in changes {
+                switch change {
+                case .down(let cid, let action):
+                    Synth.perform(action, down: true)
+                    main {
+                        // Switched off since: don't start watching the pointer for a ring.
+                        guard self.runLoop != nil else { return }
+                        if let control = Control.from(cid: cid) { self.flash(control) }
+                        RingHaptics.shared.pressed(action)
+                    }
+                case .up(_, let action):
+                    Synth.perform(action, down: false)
+                    main { RingHaptics.shared.released(action) }
+                }
             }
         } else if feature == wheelIndex, function == 0, p.count >= 3 {
             // Wheel movement while MX Tune has the wheel: signed notches, positive away from you.

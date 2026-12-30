@@ -7,7 +7,8 @@ let package = Package(
     name: "MXTune",
     platforms: [.macOS(.v26)],
     targets: [
-        .executableTarget(name: "MXTune", path: "Sources/MXTune")
+        .executableTarget(name: "MXTune", path: "Sources/MXTune"),
+        .testTarget(name: "MXTuneTests", dependencies: ["MXTune"], path: "Tests/MXTuneTests"),
     ],
     swiftLanguageModes: [.v5]
 )

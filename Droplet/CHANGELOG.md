@@ -5,6 +5,7 @@
 - Added Scroll every notch: each wheel notch scrolls a set number of lines, however slowly you turn it, so a slow notch is never lost to macOS's scroll acceleration or a smooth-scrolling app. Off to start.
 - Every button now starts on Default: nothing is remapped until you pick an action. Settings you already have are kept.
 - With the standalone MX Tune app running too, only one of them ever uses the mouse, so a press can't fire twice. The other takes over when that one quits.
+- Fixed: switching MX Tune off while holding a remapped button could, in rare cases, press it again and leave it stuck.
 
 ## [1.0.0] - 2026-12-19
 
