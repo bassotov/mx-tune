@@ -15,7 +15,9 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 
 # One icon for both products: the droplet's Icon Composer document, compiled the way
 # `droppykit build` compiles it, so Finder and Privacy & Security show the same mark.
-ICON_SOURCE="Droplet/.droppykit/Mxtune.icon"
+# Absolute: actool hands the work to a background process that outlives it, and resolves a relative
+# path from whatever folder that process was started in (Droplet/, after `droppykit build`).
+ICON_SOURCE="$PWD/Droplet/.droppykit/Mxtune.icon"
 if [ -d "$ICON_SOURCE" ] && xcrun --find actool >/dev/null 2>&1; then
   mkdir -p "$APP/Contents/Resources"
   ICON_BUILD="$(mktemp -d)"
