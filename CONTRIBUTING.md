@@ -25,6 +25,7 @@ You need macOS 26 and a Swift 6.2 toolchain. `scripts/install.sh` builds, signs 
 - Keep the shared files free of `DroppyKit` imports. Only `MxtuneDroplet.swift` and `MxtuneSettings.swift` may use it.
 - The package builds in Swift 5 language mode.
 - Only one copy (menu bar app or droplet) gets the mouse at a time. Quit the other one before you test a change, or yours will sit waiting.
+- If you touch how buttons are taken, released or handed back, run `swift test` and `scripts/handover-test/run.sh`.
 
 ## Licence
 

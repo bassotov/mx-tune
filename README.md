@@ -232,6 +232,7 @@ The code is in `Sources/MXTune/`:
 
 - `HIDPP.swift`: HID++ transport and the feature calls.
 - `MouseManager.swift`: the HID thread, connect and reconnect handling, button events to actions.
+- `HeldButtons.swift`: which remapped buttons are down, so every press gets exactly one release.
 - `Synth.swift`: synthetic keys, clicks, scrolls and Dock actions.
 - `Config.swift`: controls, actions and the config file.
 - `RingHaptics.swift`: the Action Ring ticks.
@@ -240,6 +241,10 @@ The code is in `Sources/MXTune/`:
 - `MouseGlyph.swift`: the plain mouse mark in the menu bar.
 
 The menu bar app and the droplet are one project. `Droplet/Sources/Mxtune/` links the shared files above (relative symlinks), so the mouse drawing, the config and the HID code change in one place for both. The icon has one source too, `Droplet/.droppykit/Mxtune.icon`: `droppykit build` compiles it into the droplet and `scripts/install.sh` into the app.
+
+## Tests
+
+`swift test` covers the press and release bookkeeping. `scripts/handover-test/run.sh` checks the real thing: it switches one copy off while you hold a mouse button and has a second copy take over. It needs you at the mouse and says out loud what to press.
 
 ## Re-rendering screenshots
 
